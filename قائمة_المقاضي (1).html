@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="قائمة المقاضي">
+<title>🛒 قائمة المقاضي</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f2f2f7;color:#1c1c1e;direction:rtl;padding-bottom:env(safe-area-inset-bottom)}
+  .header{background:#fff;padding:16px;padding-top:calc(16px + env(safe-area-inset-top));border-bottom:0.5px solid #d1d1d6;position:sticky;top:0;z-index:10}
+  .header-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .header-title{font-size:20px;font-weight:600;color:#1c1c1e}
+  .header-stats{font-size:13px;color:#8e8e93}
+  .prog{height:3px;background:#e5e5ea;border-radius:2px;overflow:hidden}
+  .prog-fill{height:100%;background:#34c759;border-radius:2px;transition:width .3s}
+  .search-row{display:flex;gap:8px;padding:10px 16px 0}
+  .search-row input{flex:1;padding:10px 14px;background:#fff;border:0.5px solid #d1d1d6;border-radius:12px;font-size:16px;font-family:inherit;text-align:right;color:#1c1c1e;outline:none}
+  .search-row input:focus{border-color:#007aff}
+  .add-btn{padding:10px 16px;background:#007aff;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .cats-wrap{overflow-x:auto;padding:10px 16px 0;scrollbar-width:none}
+  .cats-wrap::-webkit-scrollbar{display:none}
+  .cats{display:flex;gap:8px;width:max-content}
+  .cat-pill{padding:7px 14px;border-radius:20px;border:0.5px solid #d1d1d6;background:#fff;color:#3c3c43;font-size:13px;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .cat-pill.active{background:#007aff;border-color:#007aff;color:#fff}
+  .list{padding:0 16px;margin-top:12px}
+  .sec-label{font-size:12px;font-weight:600;color:#8e8e93;padding:10px 0 4px;letter-spacing:.04em;text-transform:uppercase}
+  .sec-card{background:#fff;border-radius:12px;overflow:hidden;margin-bottom:12px}
+  .item{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:0.5px solid #f2f2f7;cursor:pointer;user-select:none}
+  .item:last-child{border-bottom:none}
+  .item:active{background:#f2f2f7}
+  .item.done .iname{text-decoration:line-through;color:#8e8e93}
+  .check{width:24px;height:24px;border:1.5px solid #c7c7cc;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-size:14px}
+  .item.done .check{background:#34c759;border-color:#34c759}
+  .iname{flex:1;font-size:16px;color:#1c1c1e}
+  .iqty{font-size:13px;color:#8e8e93;white-space:nowrap}
+  .del-btn{padding:4px 8px;background:none;border:none;cursor:pointer;color:#c7c7cc;font-size:20px;line-height:1;font-family:inherit}
+  .empty{text-align:center;padding:3rem 1rem;color:#8e8e93;font-size:15px}
+  .bot{display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap}
+  .bot-btn{padding:9px 14px;border:0.5px solid #d1d1d6;border-radius:10px;background:#fff;color:#3c3c43;font-size:13px;cursor:pointer;font-family:inherit}
+
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:flex-end}
+  .overlay.open{display:flex}
+  .sheet{background:#f2f2f7;border-radius:20px 20px 0 0;padding:20px 16px;padding-bottom:calc(20px + env(safe-area-inset-bottom));width:100%}
+  .sheet-handle{width:36px;height:4px;background:#d1d1d6;border-radius:2px;margin:0 auto 16px}
+  .sheet h4{font-size:17px;font-weight:600;margin-bottom:14px;color:#1c1c1e}
+  .sheet input,.sheet select{width:100%;margin-bottom:12px;padding:13px 14px;background:#fff;border:0.5px solid #d1d1d6;border-radius:12px;font-size:16px;font-family:inherit;text-align:right;color:#1c1c1e;outline:none;-webkit-appearance:none}
+  .sheet-btns{display:flex;gap:10px}
+  .s-cancel{flex:1;padding:13px;border:0.5px solid #d1d1d6;border-radius:12px;background:#fff;color:#3c3c43;font-size:16px;cursor:pointer;font-family:inherit}
+  .s-add{flex:2;padding:13px;border:none;border-radius:12px;background:#007aff;color:#fff;font-size:16px;font-weight:500;cursor:pointer;font-family:inherit}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <span class="header-title">🛒 قائمة المقاضي</span>
+    <span class="header-stats" id="stats"></span>
+  </div>
+  <div class="prog"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+</div>
+
+<div class="search-row">
+  <button class="add-btn" onclick="openSheet()">+ إضافة</button>
+  <input id="srch" placeholder="بحث في القائمة..." oninput="render()">
+</div>
+
+<div class="cats-wrap"><div class="cats" id="cats"></div></div>
+
+<div class="list" id="list"></div>
+
+<div class="bot">
+  <button class="bot-btn" onclick="clearDone()">حذف المكتملة</button>
+  <button class="bot-btn" onclick="clearAll()">مسح الكل</button>
+</div>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h4>إضافة صنف جديد</h4>
+    <input id="mn" placeholder="اسم الصنف" onkeydown="if(event.key==='Enter')addItem()">
+    <input id="mq" type="number" min="1" inputmode="numeric" placeholder="الكمية (1، 2، 3...)">
+    <select id="mc"><option value="">اختر الفئة</option></select>
+    <div class="sheet-btns">
+      <button class="s-cancel" onclick="closeSheet()">إلغاء</button>
+      <button class="s-add" onclick="addItem()">إضافة</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS=[
+  {id:'dairy',l:'ألبان وبيض',e:'🥛'},
+  {id:'meat',l:'ملثجات',e:'🥩'},
+  {id:'veg',l:'خضروات',e:'🥦'},
+  {id:'fruit',l:'فواكه',e:'🍎'},
+  {id:'bread',l:'خبز ومعجنات',e:'🍞'},
+  {id:'pantry',l:'مؤونة',e:'🥫'},
+  {id:'frozen',l:'مجمدات',e:'🧊'},
+  {id:'clean',l:'نظافة',e:'🧹'},
+  {id:'bev',l:'مشروبات',e:'🧃'},
+  {id:'other',l:'أخرى',e:'📦'},
+];
+
+const DEFAULT=[
+  {id:1,n:'حليب',q:'2',c:'dairy',d:false},
+  {id:2,n:'جبنة',q:'1',c:'dairy',d:false},
+  {id:3,n:'بيض',q:'30',c:'dairy',d:false},
+  {id:4,n:'زبدة',q:'1',c:'dairy',d:false},
+  {id:5,n:'لبن',q:'1',c:'dairy',d:false},
+  {id:6,n:'دجاج',q:'2',c:'meat',d:false},
+  {id:7,n:'لحم مفروم',q:'1',c:'meat',d:false},
+  {id:8,n:'طماطم',q:'1',c:'veg',d:false},
+  {id:9,n:'بصل',q:'1',c:'veg',d:false},
+  {id:10,n:'بطاطس',q:'2',c:'veg',d:false},
+  {id:11,n:'كوسة',q:'1',c:'veg',d:false},
+  {id:12,n:'خيار',q:'1',c:'veg',d:false},
+  {id:13,n:'ثوم',q:'1',c:'veg',d:false},
+  {id:14,n:'موز',q:'1',c:'fruit',d:false},
+  {id:15,n:'تفاح',q:'1',c:'fruit',d:false},
+  {id:16,n:'خبز',q:'3',c:'bread',d:false},
+  {id:17,n:'أرز',q:'5',c:'pantry',d:false},
+  {id:18,n:'معكرونة',q:'2',c:'pantry',d:false},
+  {id:19,n:'زيت نباتي',q:'1',c:'pantry',d:false},
+  {id:20,n:'معلبات طماطم',q:'4',c:'pantry',d:false},
+  {id:21,n:'سكر',q:'1',c:'pantry',d:false},
+  {id:22,n:'ملح',q:'1',c:'pantry',d:false},
+  {id:23,n:'دقيق',q:'2',c:'pantry',d:false},
+  {id:24,n:'مناديل ورقية',q:'3',c:'clean',d:false},
+  {id:25,n:'صابون غسيل',q:'1',c:'clean',d:false},
+  {id:26,n:'معقم أسطح',q:'1',c:'clean',d:false},
+  {id:27,n:'ماء معدني',q:'2',c:'bev',d:false},
+  {id:28,n:'عصير برتقال',q:'4',c:'bev',d:false},
+];
+
+function load(){try{const s=localStorage.getItem('grocery');return s?JSON.parse(s):JSON.parse(JSON.stringify(DEFAULT))}catch(e){return JSON.parse(JSON.stringify(DEFAULT))}}
+function save(){try{localStorage.setItem('grocery',JSON.stringify(items))}catch(e){}}
+
+let items=load();
+let nid=Math.max(...items.map(i=>i.id),28)+1;
+let fcat='all';
+
+function render(){
+  const q=document.getElementById('srch').value.trim();
+  const fil=items.filter(i=>{
+    if(fcat!=='all'&&i.c!==fcat)return false;
+    if(q&&!i.n.includes(q))return false;
+    return true;
+  });
+  const done=items.filter(i=>i.d).length;
+  document.getElementById('stats').textContent=done+'/'+items.length+' مكتمل';
+  const pct=items.length?Math.round(done/items.length*100):0;
+  document.getElementById('prog').style.width=pct+'%';
+
+  const cEl=document.getElementById('cats');
+  cEl.innerHTML='';
+  const ab=document.createElement('button');
+  ab.className='cat-pill'+(fcat==='all'?' active':'');
+  ab.textContent='الكل ('+items.length+')';
+  ab.onclick=()=>{fcat='all';render()};
+  cEl.appendChild(ab);
+  CATS.forEach(c=>{
+    const cnt=items.filter(i=>i.c===c.id).length;
+    if(!cnt)return;
+    const b=document.createElement('button');
+    b.className='cat-pill'+(fcat===c.id?' active':'');
+    b.textContent=c.e+' '+c.l;
+    b.onclick=()=>{fcat=c.id;render()};
+    cEl.appendChild(b);
+  });
+
+  const lEl=document.getElementById('list');
+  lEl.innerHTML='';
+  if(!fil.length){lEl.innerHTML='<div class="empty">لا توجد أصناف</div>';return}
+  const grp={};
+  fil.forEach(i=>{(grp[i.c]=grp[i.c]||[]).push(i)});
+  CATS.forEach(c=>{
+    const g=grp[c.id];if(!g)return;
+    const sec=document.createElement('div');
+    const dc=g.filter(i=>i.d).length;
+    sec.innerHTML='<div class="sec-label">'+c.e+' '+c.l+' — '+dc+'/'+g.length+'</div>';
+    const card=document.createElement('div');
+    card.className='sec-card';
+    g.forEach(item=>{
+      const row=document.createElement('div');
+      row.className='item'+(item.d?' done':'');
+      row.innerHTML='<div class="check">'+(item.d?'✓':'')+'</div><span class="iname">'+item.n+'</span><span class="iqty">'+item.q+'</span><button class="del-btn" onclick="event.stopPropagation();del('+item.id+')" aria-label="حذف">×</button>';
+      row.onclick=()=>{item.d=!item.d;save();render()};
+      card.appendChild(row);
+    });
+    sec.appendChild(card);
+    lEl.appendChild(sec);
+  });
+}
+
+function openSheet(){
+  const s=document.getElementById('mc');
+  s.innerHTML='<option value="">اختر الفئة</option>';
+  CATS.forEach(c=>{s.innerHTML+='<option value="'+c.id+'">'+c.e+' '+c.l+'</option>'});
+  document.getElementById('mn').value='';
+  document.getElementById('mq').value='';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('mn').focus(),100);
+}
+function closeSheet(){document.getElementById('overlay').classList.remove('open')}
+function addItem(){
+  const n=document.getElementById('mn').value.trim();
+  if(!n)return;
+  const q=document.getElementById('mq').value.trim()||'1';
+  const c=document.getElementById('mc').value||'other';
+  items.push({id:nid++,n,q,c,d:false});
+  save();closeSheet();render();
+}
+function del(id){items=items.filter(i=>i.id!==id);save();render()}
+function clearDone(){items=items.filter(i=>!i.d);save();render()}
+function clearAll(){if(confirm('مسح جميع الأصناف؟')){items=[];save();render()}}
+
+render();
+</script>
+</body>
+</html>
